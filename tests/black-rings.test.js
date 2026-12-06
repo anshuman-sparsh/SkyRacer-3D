@@ -208,7 +208,7 @@ test('help and termination copy clearly explain that red-orange hazard rings are
     const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     assert.match(html, /Hazard ring \(red-orange\):/);
     assert.match(html, /All points and rings you've already earned stay in your final score/);
-    assert.match(main, /blackRing: \['HAZARD RING HIT'/);
+    assert.match(main, /blackRing: \['Hazard ring hit', 'Fly around rings marked with an X\.'/);
     assert.match(main, /collisionType === 'black-ring'/);
     assert.match(main, /ringGuidance\.update\(trackManager\.energyRings, hovercraft(?:,|\))/);
 });

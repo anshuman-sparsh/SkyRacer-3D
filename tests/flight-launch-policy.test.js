@@ -42,6 +42,6 @@ test('only explicit Start Flight and Fly Again buttons are wired to launch/retry
     assert.match(source, /startFlightButton\.addEventListener\(['"]click['"]/);
     assert.match(source, /if \(gameState === 'start' \|\| gameState === 'paused'\) void startRunning\(\)/);
     assert.match(source, /restartButton\.addEventListener\(['"]click['"], restartRun\)/);
-    assert.match(html, /data-start-flight>START FLIGHT<\/button>/);
+    assert.match(html, /data-start-flight>PLAY<\/button>/);
     assert.match(html, /data-restart hidden>FLY AGAIN<\/button>/);
 });

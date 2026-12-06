@@ -67,11 +67,11 @@ test('no flight starts behind menus and audio initialization failure still permi
     c.helpDialog.open=false; assert.equal(await c.startRunning(),true);
 });
 
-test('lost graphics blocks launches; touch Pause resume restores keyboard focus to the canvas',async()=>{
+test('lost graphics blocks launches; resuming from the menu restores keyboard focus to the canvas',async()=>{
     const {c}=await harness();c.renderRecovery.lost=true;
     assert.equal(await c.startRunning(),false);c.renderRecovery.lost=false;
     await c.startRunning();c.setGameState('paused');let focus=0;
-    c.document.activeElement={matches:selector=>selector.includes('[data-touch-pause]')};
+    c.document.activeElement={matches:selector=>selector.includes('[data-quick-open]')};
     c.renderer={domElement:{focus(){focus++;}}};
     assert.equal(await c.startRunning(),true);assert.equal(focus,1);
 });
@@ -171,12 +171,14 @@ test('Daily retry resets once with the issued date/version and no intermediate r
 });
 
 test('pending button presentation restores replay/resume labels after failed or canceled starts',()=>{
-    const c={stateOverlay:{setAttribute(){}},startFlightButton:{},restartButton:{},gameState:'terminated'};
+    const c={stateOverlay:{setAttribute(){}},startFlightButton:{},restartButton:{},gameState:'terminated',gameMode:'classic'};
     const helper=source.slice(source.indexOf('function setLaunchPending('),source.indexOf('\nfunction updateFlightExperience('));
     vm.createContext(c);vm.runInContext(helper,c);
     c.setLaunchPending(true);assert.equal(c.restartButton.disabled,true);assert.match(c.restartButton.textContent,/PREPARING/);
     c.setLaunchPending(false);assert.equal(c.restartButton.disabled,false);assert.equal(c.restartButton.textContent,'FLY AGAIN');
-    c.gameState='paused';c.setLaunchPending(false);assert.equal(c.startFlightButton.textContent,'RESUME FLIGHT');
+    c.gameState='paused';c.setLaunchPending(false);assert.equal(c.startFlightButton.textContent,'RESUME');
+    c.gameState='start';c.setLaunchPending(false);assert.equal(c.startFlightButton.textContent,'PLAY');
+    c.gameMode='friend';c.setLaunchPending(false);assert.equal(c.restartButton.textContent,'BACK TO MENU');
 });
 
 test('settled game-over frames stop render/physics work but a resize can redraw once',()=>{

@@ -4,19 +4,29 @@ import { FlightFeedback } from '../src/ui/FlightFeedback.js';
 import { scoreComparison, nextHangarGoal } from '../src/ui/ReplaySummary.js';
 import { installScrollGuard } from '../src/platform/DeviceSupport.js';
 
-test('pickup feedback distinguishes energy/surge and shows real bonus, deadline reset and earned speed change', () => {
-    const feedback=new FlightFeedback();feedback.collection(1,0,0,50);
-    assert.match(feedback.advance(.1),/BLUE RING · ENERGY BOOST · \+50 · TIMER RESET/);
-    feedback.collection(0,2,1,50);assert.match(feedback.advance(.1),/PINK RING · SURGE · \+100.*CRUISE SPEED UP/);
-    feedback.collection(1,1,0,50);assert.match(feedback.advance(.1),/BLUE \+ PINK RINGS.*\+100/);
+test('pickup feedback stays brief and stops refreshing after the tenth ring of each flight', () => {
+    const feedback = new FlightFeedback();
+    feedback.collection(1, 0, 1);
+    assert.equal(feedback.advance(.1), 'Blue ring · Energy boost');
+    feedback.collection(0, 2, 3);
+    assert.equal(feedback.advance(.1), 'Pink ring · Surge');
+    feedback.collection(1, 1, 10);
+    assert.equal(feedback.advance(2), 'Blue + pink rings');
+    feedback.collection(1, 0, 11);
+    assert.equal(feedback.advance(.3), '');
+    feedback.collection(0, 1, 18);
+    assert.equal(feedback.advance(.1), '');
+    feedback.beginFlight();
+    feedback.collection(0, 1, 1);
+    assert.equal(feedback.advance(.1), 'Pink ring · Surge');
 });
 
 test('near misses do not grant score, replace ring feedback, persist forever, or leak into replays', () => {
-    const feedback=new FlightFeedback();feedback.collection(1,0,0,50);feedback.nearMiss(1);
-    assert.match(feedback.advance(.1),/BLUE RING/);assert.equal(feedback.advance(3),'');
+    const feedback=new FlightFeedback();feedback.collection(1,0,1);feedback.nearMiss(1);
+    assert.match(feedback.advance(.1),/Blue ring/);assert.equal(feedback.advance(3),'');
     feedback.nearMiss(1);assert.match(feedback.advance(.1),/BARRIER CLEARED/);
     feedback.beginFlight();assert.equal(feedback.advance(.1),'');assert.equal(feedback.nearMisses,0);
-    feedback.collection(0,0,0,50);assert.equal(feedback.advance(NaN),'');
+    feedback.collection(0,0,0);assert.equal(feedback.advance(NaN),'');
 });
 
 test('personal best near misses are exact, mode-aware, and never invent verified or global achievements', () => {

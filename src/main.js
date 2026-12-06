@@ -106,6 +106,7 @@ const startFlightButton = document.querySelector('[data-start-flight]');
 const stateTitle = document.querySelector('[data-state-title]');
 const stateMessage = document.querySelector('[data-state-message]');
 const stateStats = document.querySelector('[data-state-stats]');
+const flightDetails = document.querySelector('[data-flight-details]');
 const finalScoreElement = document.querySelector('[data-final-score]');
 const finalRingsElement = document.querySelector('[data-final-rings]');
 const finalDistanceElement = document.querySelector('[data-final-distance]');
@@ -123,7 +124,6 @@ const audioButton = document.querySelector('[data-audio-toggle]');
 const pauseButton = document.querySelector('[data-pause-toggle]');
 const pauseLabel = document.querySelector('[data-pause-label]');
 const touchBoostButton = document.querySelector('[data-touch-boost]');
-const touchPauseButton = document.querySelector('[data-touch-pause]');
 const helpButton = document.querySelector('[data-help-open]');
 const helpDialog = document.querySelector('[data-help-dialog]');
 const helpCloseButton = document.querySelector('[data-help-close]');
@@ -290,6 +290,8 @@ const quickMenu = new QuickMenu({
         pauseForMenu();
     },
     onHelp: openHelp,
+    canResume: () => gameState === 'paused' && !startTransitionPending && !platform.blocked && !renderRecovery.lost,
+    onResume: () => { void startRunning(); },
     getAudioEnabled: () => !audioEngine.muted,
     onAudioChange: setAudioEnabled,
     onLeaderboard: () => openLeaderboard({ currentTarget: quickMenu.trigger }),
@@ -310,7 +312,6 @@ const objectiveMetrics = { rings: 0, score: 0, seconds: 0 };
 const flightFeedback = new FlightFeedback();
 const objectivePanel = new ObjectivePanel(document.querySelector('[data-personal-objective]'), flightObjectives);
 document.documentElement.dataset.touchControls = String(isTouchPrimary);
-touchPauseButton.hidden = !isTouchPrimary;
 const removeScrollGuard = installScrollGuard(window);
 // SDK-owned ad overlays remain outside this game-owned interaction boundary.
 const gameUi = isPoki ? [document.querySelector('[data-game-ui]')] : [];
@@ -337,7 +338,7 @@ if (isPoki) {
         document.querySelector('#leaderboard-title').textContent = 'LOCAL RECORDS';
         document.querySelector('[data-quick-daily]').textContent = 'Local Daily challenge';
         document.querySelector('[data-daily-open]').textContent = 'LOCAL DAILY';
-        document.querySelector('[data-daily-menu]').textContent = 'LOCAL DAILY CHALLENGE';
+        document.querySelector('[data-daily-menu]').textContent = 'Local Daily';
         document.querySelector('[data-classic-auto-panel]').hidden = true;
         document.querySelector('[data-hangar-panel-achievements] .hangar-shell__section-note').textContent =
             'Local milestones advance after completed Classic or Daily flights on this device. They are not server-verified and never enter web leaderboards.';
@@ -347,26 +348,21 @@ if (isPoki) {
         const dailyHelp = [...document.querySelectorAll('.help-dialog__section')]
             .find(section => section.querySelector('h3')?.textContent.startsWith('Daily Challenge'));
         if (dailyHelp) dailyHelp.querySelector('p').textContent =
-            'Local Daily uses your device’s UTC date and a versioned seeded course. Scores stay on this device; there are no global ranks or server verification.';
+            'A new Local Daily course begins at 5:30 AM IST, based on your device clock. Scores stay on this device.';
+        document.querySelector('[data-daily-help-records]').hidden = true;
     }
 }
 
 const STATE_COPY = {
-    start: [
-        'READY FOR TAKEOFF',
-        'Open Menu → Help & controls to learn how to play.',
-    ],
-    paused: [
-        'FLIGHT PAUSED',
-        isTouchPrimary ? 'Tap RESUME FLIGHT to continue.' : 'Press P or select RESUME FLIGHT to continue.',
-    ],
-    terminated: ['BARRIER HIT', 'Orange barriers are solid. Move sideways or change height before reaching them. Earned points stay in your final score.'],
-    ringTimeout: ['RING TIMER RAN OUT', '30 active seconds passed without a blue / pink ring. Aim through a ring centre to reset the timer.'],
-    blackRing: ['HAZARD RING HIT', 'Red-orange X rings are hazards, including the centre. Steer around them; collect blue and pink rings instead.'],
+    start: ['Ready', ''],
+    paused: ['Paused', ''],
+    terminated: ['Barrier hit', 'Steer around orange barriers.'],
+    ringTimeout: ['Ring timer ran out', 'Blue and pink rings reset the timer.'],
+    blackRing: ['Hazard ring hit', 'Fly around rings marked with an X.'],
 };
 
 function updateReplayProgress() {
-    if (gameState !== 'terminated' && gameState !== 'start') return;
+    if (gameState !== 'terminated') return;
     const goal = nextHangarGoal(localOnly ? localProgress.snapshot() : hangarPanel.progress, localOnly);
     replayProgress.hidden = false;
     replayProgressText.textContent = goal.text;
@@ -378,9 +374,9 @@ function setLaunchPending(pending) {
     stateOverlay.setAttribute('aria-busy', String(pending));
     startFlightButton.disabled = pending;
     restartButton.disabled = pending;
-    restartButton.textContent = pending ? 'PREPARING FLIGHT…' : 'FLY AGAIN';
+    restartButton.textContent = pending ? 'PREPARING FLIGHT…' : gameMode === 'friend' ? 'BACK TO MENU' : 'FLY AGAIN';
     startFlightButton.textContent = pending ? 'PREPARING FLIGHT…'
-        : gameState === 'paused' ? 'RESUME FLIGHT' : 'START FLIGHT';
+        : gameState === 'paused' ? 'RESUME' : 'PLAY';
 }
 
 function updateFlightExperience(delta) {
@@ -456,8 +452,7 @@ function setGameState(nextState, terminationReason = 'collision') {
     }
     replayComparison.hidden = nextState !== 'terminated' || gameMode === 'friend';
     renderFriendResult();
-    replayProgress.hidden = nextState !== 'terminated' && nextState !== 'start';
-    if (nextState === 'start') updateReplayProgress();
+    replayProgress.hidden = nextState !== 'terminated';
     platform.transition(nextState);
     if (localOnly && nextState === 'terminated' && !wasTerminated) {
         localProgress.recordFlight({ rings: scoreManager.ringsCollected, distance: scoreManager.distance });
@@ -478,12 +473,14 @@ function setGameState(nextState, terminationReason = 'collision') {
     const isRunning = nextState === 'running';
     const isTerminated = nextState === 'terminated';
     const isStart = nextState === 'start';
+    document.documentElement.dataset.flightState = nextState;
+    quickMenu.trigger.setAttribute('aria-label', isRunning ? 'Pause and open game menu' : 'Open game menu');
     stateOverlay.dataset.state = nextState;
     hangarPanel.setAvailable(nextState === 'start');
     if (nextState === 'start') hangarUnlock.hidden = true;
     overlayHero.hidden = !isStart;
     startFlightButton.hidden = !(isStart || nextState === 'paused');
-    startFlightButton.textContent = nextState === 'paused' ? 'RESUME FLIGHT' : 'START FLIGHT';
+    startFlightButton.textContent = nextState === 'paused' ? 'RESUME' : 'PLAY';
     if (!isRunning) ringGuidance.hide();
 
     stateOverlay.hidden = isRunning;
@@ -491,8 +488,11 @@ function setGameState(nextState, terminationReason = 'collision') {
     audioEngine.setPaused(!isRunning);
 
     stateStats.hidden = !isTerminated;
+    flightDetails.hidden = !isTerminated;
+    if (!isTerminated || !wasTerminated) flightDetails.open = false;
     restartButton.hidden = !isTerminated;
-    exitMenuButton.hidden = !isTerminated;
+    restartButton.textContent = gameMode === 'friend' ? 'BACK TO MENU' : 'FLY AGAIN';
+    exitMenuButton.hidden = !isTerminated || gameMode === 'friend';
     friendPanel.updateActions();
     friendPanel.updateOutcome();
     scoreSubmitButton.hidden = true;
@@ -500,14 +500,11 @@ function setGameState(nextState, terminationReason = 'collision') {
     autoNameForm.hidden = !isTerminated || gameMode !== 'classic' || classicAutoSubmit.status !== 'needs-name';
     autoRetry.hidden = !isTerminated || gameMode !== 'classic' || classicAutoSubmit.status !== 'failed';
     stateTitle.classList.toggle('is-alert', isTerminated);
-    stateTitle.classList.toggle('is-pulsing', !isTerminated);
 
     pauseLabel.textContent = nextState === 'paused' ? 'Resume' : 'Pause';
     pauseButton.setAttribute('aria-pressed', (nextState === 'paused').toString());
     pauseButton.classList.toggle('is-off', nextState === 'paused');
     pauseButton.disabled = isTerminated;
-    touchPauseButton.disabled = isTerminated || isStart;
-    touchPauseButton.textContent = nextState === 'paused' ? 'RESUME' : 'PAUSE';
 
     if (isTerminated) {
         if (!wasTerminated) terminalAnimationSeconds = 0;
@@ -519,7 +516,7 @@ function setGameState(nextState, terminationReason = 'collision') {
         replayComparison.textContent = scoreComparison(scoreManager.currentScore, runBestBefore, gameMode, localOnly);
         replayComparison.classList.toggle('is-record', runBestBefore != null && scoreManager.currentScore > runBestBefore);
         updateReplayProgress();
-        restartButton.focus();
+        restartButton.focus({ preventScroll: true });
     }
 
     updateRecordDisplays(
@@ -537,9 +534,7 @@ function setGameState(nextState, terminationReason = 'collision') {
     if (copy) {
         stateTitle.textContent = copy[0];
         stateMessage.textContent = copy[1];
-        if (isTerminated && gameMode === 'friend' && terminationReason === 'collision') {
-            stateMessage.textContent = 'Steer around orange barriers on your next flight.';
-        }
+        stateMessage.hidden = !copy[1];
     }
 
     updateModeDisplays();
@@ -613,6 +608,7 @@ function setGameState(nextState, terminationReason = 'collision') {
 function updateModeDisplays() {
     const daily = gameMode === 'daily';
     const friend = gameMode === 'friend';
+    stateTitle.hidden = gameState === 'start' && !daily && !friend;
     modeLabel.textContent = friend ? 'FRIEND CHALLENGE'
         : daily && activeDailyRun ? 'DAILY CHALLENGE // ' + activeDailyRun.date
         : daily ? 'DAILY CHALLENGE' : 'SKYRACER // FLIGHT 01';
@@ -622,22 +618,22 @@ function updateModeDisplays() {
     overlayBestElement.hidden = daily || friend;
     overlayBestRingsElement.hidden = daily || friend;
 
-    const canShowOptions = gameState === 'start' || gameState === 'terminated';
     const canSubmit = daily && gameState === 'terminated'
         && !localOnly
         && scoreManager.currentScore > 0 && Boolean(activeDailyRun)
         && !activeDailyRun.submitted && !dailySubmitting;
     dailySubmitButton.hidden = !canSubmit;
-    classicModeButton.hidden = !daily || !canShowOptions;
-    dailyPanel.openButtons[1].hidden = !dailyService.enabled || daily || !canShowOptions;
+    classicModeButton.hidden = !daily || gameState !== 'start';
+    dailyPanel.openButtons[1].hidden = !dailyService.enabled || daily || gameState !== 'start';
     dailyOwnOverlay.hidden = !daily;
     if (daily) {
-        if (localOnly) modeLabel.textContent = 'LOCAL DAILY // ' + (activeDailyRun?.date ?? 'UTC');
+        if (localOnly) modeLabel.textContent = activeDailyRun ? 'LOCAL DAILY // ' + activeDailyRun.date : 'LOCAL DAILY';
+        const dailyDate = activeDailyRun?.date ?? dailyPanel.today?.date;
         dailyOwnOverlay.textContent = dailyLastError
             ? dailyLastError
             : (dailyPersonalBest != null
-                ? 'Challenge ' + (activeDailyRun?.date ?? dailyPanel.today?.date ?? 'UTC')
-                    + ' best: ' + Number(dailyPersonalBest).toLocaleString()
+                ? (dailyDate ? 'Challenge ' + dailyDate + ' best: ' : 'Daily best: ')
+                    + Number(dailyPersonalBest).toLocaleString()
                 : localOnly ? 'Local Daily best: finish your first flight'
                     : 'Daily best: waiting for your first successful submission');
         if (gameState === 'start') stateTitle.textContent = 'DAILY CHALLENGE — READY';
@@ -678,6 +674,7 @@ function backToMainMenu() {
     } else {
         resetForNewMode();
     }
+    startFlightButton.focus({ preventScroll: true });
 }
 
 function returnToClassic() {
@@ -850,7 +847,7 @@ async function startRunning() {
         if (!friendPanel.dialog.open && !dailyPanel.dialog.open
             && document.activeElement?.matches?.(
                 '[data-daily-open], [data-daily-menu], [data-quick-open], ' +
-                '[data-start-flight], [data-restart], [data-pause-toggle], [data-touch-pause]'
+                '[data-start-flight], [data-restart], [data-pause-toggle], [data-quick-resume]'
             )) {
             renderer.domElement.tabIndex = 0;
             renderer.domElement.focus({ preventScroll: true });
@@ -885,9 +882,8 @@ function togglePause() {
 function restartRun() {
     if (startTransitionPending || gameState !== 'terminated') return;
     if (gameMode === 'friend') {
-        activeFriendRun = null;
         friendPanel.status.textContent = 'Use the original challenge link to start a new attempt.';
-        returnToClassic();
+        backToMainMenu();
         return;
     }
     void startRunning();
@@ -896,7 +892,7 @@ function restartRun() {
 function handleGameKey(event) {
     if (platform.blocked || event.isComposing || event.target?.isContentEditable
         || event.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
-    // A new flight or retry starts exclusively from START FLIGHT or FLY AGAIN,
+    // A new Classic flight or retry starts exclusively from PLAY or FLY AGAIN,
     // not arbitrary keys, arrow movement or taps on the overlay.
     if (helpDialog.open || leaderboardDialog.open || dailyPanel.dialog.open || friendPanel.dialog.open || hangarPanel.dialog.open || quickMenu.opened) return;
     if (shouldToggleFlightPause(gameState, event.code, event.repeat)) togglePause();
@@ -1380,7 +1376,6 @@ function disposeApp() {
     leaderboardRefreshButton.removeEventListener('click', refreshLeaderboard);
     leaderboardSendButton.removeEventListener('click', submitOnlineScore);
     pauseButton.removeEventListener('click', togglePause);
-    touchPauseButton.removeEventListener('click', togglePause);
     restartButton.removeEventListener('click', restartRun);
     exitMenuButton.removeEventListener('click', backToMainMenu);
     classicModeButton.removeEventListener('click', returnToClassic);
@@ -1435,7 +1430,6 @@ leaderboardDialog.addEventListener('close', restoreLeaderboardFocus);
 leaderboardRefreshButton.addEventListener('click', refreshLeaderboard);
 leaderboardSendButton.addEventListener('click', submitOnlineScore);
 pauseButton.addEventListener('click', togglePause);
-touchPauseButton.addEventListener('click', togglePause);
 startFlightButton.addEventListener('click', () => {
     if (gameState === 'start' || gameState === 'paused') void startRunning();
 });

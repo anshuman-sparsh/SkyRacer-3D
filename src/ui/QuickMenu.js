@@ -7,6 +7,8 @@
 export class QuickMenu {
     constructor({
         onOpen = () => {},
+        canResume = () => false,
+        onResume = () => {},
         onHelp = () => {},
         getAudioEnabled = () => true,
         onAudioChange = () => {},
@@ -19,6 +21,7 @@ export class QuickMenu {
         this.trigger = document.querySelector('[data-quick-open]');
         this.menu = document.querySelector('[data-quick-menu]');
         this.help = document.querySelector('[data-quick-help]');
+        this.resume = document.querySelector('[data-quick-resume]');
         this.audio = document.querySelector('[data-quick-audio]');
         this.audioGroup = document.querySelector('[data-quick-audio-group]');
         this.audioPanel = document.querySelector('[data-quick-audio-panel]');
@@ -30,6 +33,7 @@ export class QuickMenu {
         this.friend = document.querySelector('[data-quick-friend]');
         this.canLeaderboard = canLeaderboard;
         this.canDaily = canDaily;
+        this.canResume = canResume;
         this.getAudioEnabled = getAudioEnabled;
         this.onAudioChange = onAudioChange;
         this.onOpen = onOpen;
@@ -53,6 +57,11 @@ export class QuickMenu {
             else this.close();
         };
         this.handleHelp = () => { this.close({ focus: false }); onHelp(); };
+        this.handleResume = () => {
+            if (!this.opened || !this.canResume()) return;
+            this.close();
+            onResume();
+        };
         this.handleAudio = () => this.audioOpen ? this.closeAudio() : this.openAudio();
         this.handleAudioOn = () => this.selectAudio(true);
         this.handleAudioOff = () => this.selectAudio(false);
@@ -62,6 +71,7 @@ export class QuickMenu {
 
         this.trigger.addEventListener('click', this.handleToggle);
         this.help.addEventListener('click', this.handleHelp);
+        this.resume.addEventListener('click', this.handleResume);
         this.audio.addEventListener('click', this.handleAudio);
         this.audioOn.addEventListener('click', this.handleAudioOn);
         this.audioOff.addEventListener('click', this.handleAudioOff);
@@ -113,8 +123,9 @@ export class QuickMenu {
         this.trigger.setAttribute('aria-expanded', 'true');
         this.leaderboard.disabled = !this.canLeaderboard();
         this.daily.disabled = !this.canDaily();
+        this.resume.hidden = !this.canResume();
         this.refreshAudio();
-        this.help.focus({ preventScroll: true });
+        (this.resume.hidden ? this.help : this.resume).focus({ preventScroll: true });
     }
 
     close({ focus = true } = {}) {
@@ -129,6 +140,7 @@ export class QuickMenu {
     dispose() {
         this.trigger.removeEventListener('click', this.handleToggle);
         this.help.removeEventListener('click', this.handleHelp);
+        this.resume.removeEventListener('click', this.handleResume);
         this.audio.removeEventListener('click', this.handleAudio);
         this.audioOn.removeEventListener('click', this.handleAudioOn);
         this.audioOff.removeEventListener('click', this.handleAudioOff);

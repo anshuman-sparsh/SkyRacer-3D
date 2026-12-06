@@ -95,15 +95,15 @@ test('practice persistence is isolated between the website and Poki and never ch
     assert.equal(backing.getItem('local_progress_v1'),'original');
 });
 
-test('objective panel retains the result, previews the next goal on menu, and hides during pause/play', () => {
+test('objective panel shows completed flight details and prepares the next goal off-screen', () => {
     const goals=new FlightObjectives(memory()), elements=new Map();
     const host={hidden:true,classList:{toggle(){}},querySelector(selector){if(!elements.has(selector))elements.set(selector,{});return elements.get(selector);}};
     const panel=new ObjectivePanel(host,goals);panel.render('start');
-    assert.equal(host.hidden,false);assert.match(panel.text.textContent,/Collect 3/);assert.equal(panel.bar.hidden,true);
+    assert.equal(host.hidden,true);assert.match(goals.label,/Collect 3/);
     goals.beginFlight();goals.observe(metrics(3));panel.render('paused');assert.equal(goals.active,true);
-    const result=goals.finish(metrics(3));panel.render('terminated');assert.match(panel.title.textContent,/COMPLETE/);
+    const result=goals.finish(metrics(3));panel.render('terminated');assert.equal(host.hidden,false);assert.match(panel.title.textContent,/COMPLETE/);
     assert.equal(panel.bar.value,1);panel.render('terminated');assert.equal(goals.result,result);
-    panel.render('start');assert.match(panel.text.textContent,/Fly for 30/);assert.equal(goals.active,false);
+    panel.render('start');assert.equal(host.hidden,true);assert.match(goals.label,/Fly for 30/);assert.equal(goals.active,false);
     panel.render('running');assert.equal(host.hidden,true);
 });
 

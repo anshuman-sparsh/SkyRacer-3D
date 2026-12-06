@@ -8,13 +8,12 @@ export class ObjectivePanel {
         this.bar = host.querySelector('progress');
     }
     render(state) {
-        this.host.hidden = state !== 'start' && state !== 'terminated';
+        if (state === 'start') this.objectives.prepare();
+        this.host.hidden = state !== 'terminated';
         if (this.host.hidden) return;
-        const result = state === 'terminated' ? this.objectives.result : null;
+        const result = this.objectives.result;
         this.host.classList.toggle('is-complete', Boolean(result?.complete));
-        this.title.textContent = result ? (result.complete ? 'PERSONAL GOAL COMPLETE' : 'PERSONAL GOAL') : 'NEXT FLIGHT · PERSONAL GOAL';
-        // The next goal can differ from the just-finished goal after success.
-        if (!result) this.objectives.prepare();
+        this.title.textContent = result?.complete ? 'PERSONAL GOAL COMPLETE' : 'PERSONAL GOAL';
         this.text.textContent = result ? `${result.label} · ${result.progress}. ${result.text}` : this.objectives.label;
         this.bar.hidden = !result;
         if (result) this.bar.value = result.ratio;

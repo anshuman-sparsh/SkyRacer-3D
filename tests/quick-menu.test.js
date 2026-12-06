@@ -29,14 +29,14 @@ class FakeElement {
 
 function fixture(config = {}) {
     const prev = globalThis.document;
-    const selectors = ['quick-open', 'quick-menu', 'quick-help', 'quick-audio',
+    const selectors = ['quick-open', 'quick-menu', 'quick-help', 'quick-resume', 'quick-audio',
         'quick-audio-group', 'quick-audio-panel', 'quick-audio-on', 'quick-audio-off',
         'quick-audio-state', 'quick-leaderboard', 'quick-daily'];
     const elements = new Map(selectors.map(x => [x, new FakeElement()]));
     const get = name => elements.get(name);
     get('quick-menu').hidden = true;
     get('quick-audio-panel').hidden = true;
-    for (const name of ['quick-help', 'quick-audio-group', 'quick-leaderboard', 'quick-daily']) {
+    for (const name of ['quick-help', 'quick-resume', 'quick-audio-group', 'quick-leaderboard', 'quick-daily']) {
         get(name).parent = get('quick-menu');
     }
     get('quick-audio').parent = get('quick-audio-group');
@@ -154,6 +154,42 @@ test('Escape dismisses audio first; second Escape dismisses main menu', () => {
     } finally { f.restore(); }
 });
 
+test('Resume is available after the menu pauses a flight and closes the menu before resuming', () => {
+    let state = 'start';
+    let resumable = true;
+    let resumes = 0;
+    const f = fixture({
+        onOpen: () => { if (state === 'running') state = 'paused'; },
+        canResume: () => state === 'paused' && resumable,
+        onResume: () => {
+            assert.equal(f.menu.opened, false);
+            assert.equal(f.get('quick-open').focused, true);
+            resumes++;
+        },
+    });
+    try {
+        const resume = f.get('quick-resume');
+        f.menu.open();
+        assert.equal(resume.hidden, true);
+        resume.click();
+        assert.equal(resumes, 0);
+        f.menu.close();
+
+        state = 'running';
+        f.menu.open();
+        assert.equal(state, 'paused');
+        assert.equal(resume.hidden, false);
+        assert.equal(resume.focused, true);
+        resumable = false;
+        resume.click();
+        assert.equal(f.menu.opened, true);
+        assert.equal(resumes, 0);
+        resumable = true;
+        resume.click();
+        assert.equal(resumes, 1);
+    } finally { f.restore(); }
+});
+
 test('outside audio row closes only the popover; outside menu closes everything', () => {
     const f = fixture();
     try {
@@ -203,7 +239,7 @@ test('all quick-menu and audio DOM hooks exist', () => {
     const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
     const controller = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
     const css = readFileSync(new URL('../src/styles/racing-ui.css', import.meta.url), 'utf8');
-    for (const attribute of ['quick-open', 'quick-menu', 'quick-help', 'quick-audio',
+    for (const attribute of ['quick-open', 'quick-menu', 'quick-help', 'quick-resume', 'quick-audio',
         'quick-audio-group', 'quick-audio-panel', 'quick-audio-on', 'quick-audio-off',
         'quick-audio-state', 'quick-leaderboard', 'quick-daily', 'theme-toggle',
         'start-flight', 'overlay-hero', 'exit-menu']) {

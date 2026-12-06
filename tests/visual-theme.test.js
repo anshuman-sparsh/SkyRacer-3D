@@ -119,7 +119,7 @@ test('orange pre-flight border remains whole while cyan styling is untouched', (
  assert.match(css, /:root\[data-theme="ember"\] \.state-overlay__content\s*\{\s*clip-path:\s*none;/);
  assert.match(css, /:root\[data-theme="ember"\] \.glass-panel\s*\{\s*clip-path:/);
  assert.doesNotMatch(css, /:root\[data-theme="neon"\] \.state-overlay__content/);
- assert.match(html, /<html lang="en" data-theme="neon">/);
+ assert.match(html, /<html lang="en" data-theme="neon"(?:\s|>)/);
  assert.match(html, /<meta name="theme-color" content="#0b0620"\s*\/>/);
  assert.match(html, /data-theme-toggle>APPEARANCE · Orange \/ Black/);
 });

@@ -108,7 +108,7 @@ export class DailyChallengePanel {
             const result = await this.service.getToday();
             this.today = result;
             this.serverSkew = Date.parse(result.serverNow) - Date.now();
-            this.dateElement.textContent = result.date + ' UTC';
+            this.dateElement.textContent = result.date + ' IST';
             this.ownElement.textContent = result.me
                 ? 'Your daily best: ' + Number(result.me.score).toLocaleString()
                     + ' · Rank #' + result.me.rank
@@ -145,7 +145,7 @@ export class DailyChallengePanel {
                 ? 'Top 50 daily pilots · Highest score per player'
                 : 'No daily scores yet. Be the first!';
             if (this.service.local) {
-                this.statusElement.textContent = 'This device only · Device UTC date · No global ranks or server verification';
+                this.statusElement.textContent = 'This device only · No global ranks or server verification';
                 this.form.hidden = true;
             }
             this.updateCountdown();

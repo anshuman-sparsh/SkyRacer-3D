@@ -2,12 +2,10 @@
 export class FlightFeedback {
     constructor() { this.beginFlight(); }
     beginFlight() { this.message = ''; this.remaining = 0; this.nearMisses = 0; }
-    collection(energy, surge, speedLevels, ringBonus) {
-        const total = energy + surge;
-        if (!(total > 0)) return;
-        const pickup = energy && surge ? 'BLUE + PINK RINGS' : surge ? 'PINK RING · SURGE' : 'BLUE RING · ENERGY BOOST';
-        this.message = pickup + ` · +${(total * ringBonus).toLocaleString()} · TIMER RESET`
-            + (speedLevels > 0 ? ' · CRUISE SPEED UP' : '');
+    collection(energy, surge, ringsCollected) {
+        if (ringsCollected > 10 || !(energy + surge > 0)) return;
+        this.message = energy && surge ? 'Blue + pink rings'
+            : surge ? 'Pink ring · Surge' : 'Blue ring · Energy boost';
         this.remaining = 2.2;
     }
     nearMiss(count) {

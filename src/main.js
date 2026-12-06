@@ -1210,7 +1210,7 @@ function animate(time = 0) {
             if (!collided) {
                 cameraDynamics.addRingImpulse();
                 audioEngine.playRingChime();
-                flightFeedback.collection(collectedEnergyRings, collectedSurgeRings, earnedSpeedLevels, scoreManager.ringBonus);
+                flightFeedback.collection(collectedEnergyRings, collectedSurgeRings, scoreManager.ringsCollected);
             }
             updateHud();
             // Alternate animation names; no synchronous layout read per pickup.

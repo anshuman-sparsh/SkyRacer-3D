@@ -76,7 +76,7 @@
     .hud-button.is-off::before { background: #6b6390; box-shadow: none; }
     .hud-button:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
     /* Visible only during the final ten seconds without a collected ring. */
-    .ring-deadline { position: fixed; top: clamp(125px, 18vh, 175px); left: 50%; z-index: 2; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: clamp(7px, 1.5vw, 13px); max-width: calc(100vw - 24px); padding: 9px 16px; border-color: rgba(255, 63, 164, .75); background: rgba(35, 9, 39, .82); color: #ffe9f4; font: 800 clamp(10px, 1.5vw, 13px)/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; white-space: nowrap; pointer-events: none; }
+    .ring-deadline { display: flex; align-items: center; justify-content: center; gap: clamp(7px, 1.5vw, 13px); max-width: calc(100vw - 24px); padding: 9px 16px; border-color: rgba(255, 63, 164, .75); background: rgba(35, 9, 39, .82); color: #ffe9f4; font: 800 clamp(10px, 1.5vw, 13px)/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; white-space: nowrap; pointer-events: none; }
     .ring-deadline[hidden] { display: none; }
     .ring-deadline__seconds { color: #ff7ab9; font-size: clamp(23px, 3.4vw, 35px); line-height: 1; text-shadow: 0 0 15px rgba(255, 63, 164, .7); font-variant-numeric: tabular-nums; }
     .ring-deadline.is-critical { border-color: #ff7ab9; animation: ring-deadline-pulse 650ms ease-in-out infinite alternate; }
@@ -194,7 +194,7 @@
       .boost-meter__fill { transition-duration: 60ms; }
       .speed-lines { display: none; }
       .hud { inset: max(env(safe-area-inset-top), 5px) max(env(safe-area-inset-right), 6px) auto max(env(safe-area-inset-left), 6px); grid-template-columns: minmax(68px, .72fr) minmax(82px, 1fr) minmax(112px, 1.18fr); gap: clamp(3px, 1.2vw, 7px); max-height: 13vh; max-height: 13dvh; }
-      .ring-deadline { top: max(82px, 17dvh); padding: 7px 10px; gap: 7px; font-size: clamp(8px, 2.3vw, 11px); }
+      .ring-deadline { padding: 7px 10px; gap: 7px; font-size: clamp(8px, 2.3vw, 11px); }
       .ring-deadline__seconds { font-size: clamp(20px, 6vw, 29px); }
       .glass-panel { border-radius: clamp(5px, 1.6vw, 8px); }
       .hud__label { font-size: clamp(.42rem, 1.7vw, .54rem); }
@@ -236,7 +236,7 @@
   <p class="storage-notice" data-storage-notice role="status" hidden></p>
   <div id="app"></div>
   <div class="speed-lines" data-speed-lines aria-hidden="true"></div>
-  <div class="hud" aria-live="polite">
+  <div class="hud">
     <section class="speedometer glass-panel" aria-label="Speedometer">
       <svg class="speedometer__dial" viewBox="0 0 146 112" aria-hidden="true"><circle class="speedometer__track" cx="73" cy="73" r="50" /><circle class="speedometer__arc" data-speed-arc cx="73" cy="73" r="50" /></svg>
       <div class="speedometer__readout"><strong class="speedometer__value" data-speed>000</strong><span class="speedometer__unit">km/h</span></div>
@@ -252,11 +252,12 @@
         </div>
       </div>
     </div>
-  </div>
-  <div class="ring-deadline glass-panel" data-ring-deadline role="timer" aria-live="off" hidden>
-    <span>COLLECT A RING</span>
-    <strong class="ring-deadline__seconds" data-ring-deadline-seconds>10</strong>
-    <span>SEC LEFT</span>
+    <div class="ring-deadline glass-panel" data-ring-deadline role="timer" aria-live="off" hidden>
+      <span>COLLECT A RING</span>
+      <strong class="ring-deadline__seconds" data-ring-deadline-seconds>10</strong>
+      <span>SEC LEFT</span>
+    </div>
+    <p class="flight-milestone" data-flight-milestone role="status" hidden></p>
   </div>
   <div class="touch-controls">
     <span class="touch-hint">Drag to steer / climb</span>
@@ -266,7 +267,6 @@
   <div class="flight-coach" data-flight-coach role="status" aria-live="polite" hidden>
     <strong data-coach-icon></strong><span data-coach-text></span>
   </div>
-  <p class="flight-milestone" data-flight-milestone role="status" aria-live="polite" hidden></p>
   <div class="state-overlay" data-state-overlay data-state="start">
     <div class="state-overlay__content glass-panel">
       <div class="state-overlay__hero" data-overlay-hero>

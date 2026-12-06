@@ -26,7 +26,7 @@ test('real feedback wiring prioritizes onboarding and timer warnings, preserves 
     assert.equal(c.coachElement.hidden,true);assert.equal(c.milestoneElement.hidden,true);
     assert.equal(c.flightObjectives.hintRemaining,exposure);
     c.ringCollectionDeadline.countdownSeconds=null;c.scoreManager.ringsCollected=1;
-    c.flightFeedback.collection(1,0,0,50);c.updateFlightExperience(.1);
+    c.flightFeedback.collection(1,0,1);c.updateFlightExperience(.1);
     assert.match(c.milestoneElement.textContent,/FIRST RING/,'P1 milestone takes priority over pickup text');
     c.scoreManager.ringsCollected=3;c.updateFlightExperience(.1);
     assert.match(c.coachText.textContent,/GOAL COMPLETE/);
